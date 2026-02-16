@@ -1,4 +1,5 @@
 ﻿#include <Arduino.h>
+#include <msp430.h>
 
 // available pins for assigning HIGH and LOW values
 #define PIN1 P1_0  // Red LED
@@ -22,22 +23,14 @@ void setup() {
     // write your initialization code here
     Serial.begin(9600);
 
+    uint8_t pins[13] = { PIN1, PIN1_1, PIN1_2, PIN2, PIN4, PIN6, PIN7, PIN5, PIN11, PIN10, PIN8, PIN9, PIN12 };
+
+    for (int i = 0; i < 13; i++) {
+        pinMode(pins[i], OUTPUT);
+    }
 
     // set most of these pins to output
-    pinMode(PIN1, OUTPUT);
-    pinMode(PIN1_1, OUTPUT);
-    pinMode(PIN1_2, OUTPUT);
     pinMode(PIN1_3, INPUT_PULLUP);
-    pinMode(PIN2, OUTPUT);
-    pinMode(PIN4, OUTPUT);
-    pinMode(PIN6, OUTPUT);
-    pinMode(PIN7, OUTPUT);
-    pinMode(PIN5, OUTPUT);
-    pinMode(PIN11, OUTPUT);
-    pinMode(PIN10, OUTPUT);
-    pinMode(PIN8, OUTPUT);
-    pinMode(PIN9, OUTPUT);
-    pinMode(PIN12, OUTPUT);
 
     // Initialize scores to 0
     score = 0;
@@ -85,6 +78,35 @@ void display(int number) {
 
 }
 
+void multiplex(uint8_t digit) {
+    // turn off all digits first and then activate the one you want
+    uint8_t multiplexed[4] = { PIN6, PIN8, PIN9, PIN12 };
+
+    // set them all to HIGH to deactivate them
+    for (uint8_t i = 0; i < 4; i++) {
+        digitalWrite(multiplexed[i], HIGH);
+    }
+
+    // set the digit to low to activate it
+    digitalWrite(digit, LOW);
+}
+
+void temperature() {
+    int raw = analogRead(TEMPSENSOR); // TODO: double check this is the correct way to use temp sensor
+
+    double voltage = raw * (1.5 / 1023.0);
+
+    // convert voltage to celsius
+    double celsius = (voltage - 0.986) / 0.00355;
+    double fahrenheit = celsius * (9.0 / 5.0) + 32.0;
+
+    display((int) fahrenheit % 10);
+    multiplex(PIN9);
+    display((int) fahrenheit / 10);
+    multiplex(PIN12);
+
+}
+
 void loop() {
     // write your code here
 
@@ -93,24 +115,8 @@ void loop() {
     digitalWrite(PIN8, HIGH);
     digitalWrite(PIN6, HIGH);
 
-    //int raw = analogRead(TEMPSENSOR);
-    //double voltage = raw * (1.5 / 1023.0);
-
-    // convert voltage to celsius
-    //double celsius = (voltage - 0.986) / 0.00355;
-
-    //double fahrenheit = celsius * 9.0 / 5.0 + 32.0;
-    //int fahrenheit = 42;
-
-    //int firstDigit = fahrenheit / 10;
-    //int secondDigit = fahrenheit % 10;
-
-    //display(2);
     display(score % 10);
-    digitalWrite(PIN12, HIGH);
-    digitalWrite(PIN9, LOW);
-    digitalWrite(PIN8, HIGH);
-    digitalWrite(PIN6, HIGH);
+    multiplex(PIN9);
 
     static bool lastButton = HIGH;
 
@@ -121,24 +127,12 @@ void loop() {
     }
     lastButton = currentButton;
 
+    digitalWrite(PIN12, HIGH);
+    digitalWrite(PIN9, HIGH);
+    digitalWrite(PIN8, HIGH);
+    digitalWrite(PIN6, HIGH);
 
-    if (score >= 10) {
-
-        digitalWrite(PIN12, HIGH);
-        digitalWrite(PIN9, HIGH);
-        digitalWrite(PIN8, HIGH);
-        digitalWrite(PIN6, HIGH);
-
-        display(score / 10);
-
-        digitalWrite(PIN12, LOW);
-        digitalWrite(PIN9, HIGH);
-        digitalWrite(PIN8, HIGH);
-        digitalWrite(PIN6, HIGH);
-    }
-
-
-    //display(4);
-
+    display(score / 10);
+    multiplex(PIN12);
 
 }
