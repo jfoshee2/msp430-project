@@ -10,6 +10,10 @@ class scoreboard {
     public:
         scoreboard();
         ~scoreboard();
+        void increment_team_1_score();
+        void increment_team_2_score();
+        int get_team_1_score() const;
+        int get_team_2_score() const;
 
     private:
         int team_1_score;

@@ -1,5 +1,6 @@
 ﻿#include <Arduino.h>
 #include <msp430.h>
+#include "scoreboard.h"
 
 // available pins for assigning HIGH and LOW values
 #define PIN1 P1_0  // Red LED
@@ -19,6 +20,8 @@
 
 int score;
 
+scoreboard sc;
+
 void setup() {
     // write your initialization code here
     Serial.begin(9600);
@@ -35,11 +38,13 @@ void setup() {
     // Initialize scores to 0
     score = 0;
 
+    sc = scoreboard();
+
 }
 
 void display(const uint8_t* digit, int length) {
 
-    uint8_t pins[7] = { PIN1, PIN2, PIN4, PIN7, PIN5, PIN11, PIN10 };
+    const uint8_t pins[7] = { PIN1, PIN2, PIN4, PIN7, PIN5, PIN11, PIN10 };
     for (uint8_t i = 0; i < 7; i++) {
         digitalWrite(pins[i], LOW);
     }
@@ -49,7 +54,7 @@ void display(const uint8_t* digit, int length) {
     }
 }
 
-void display(int number) {
+void display(const int number) {
 
     const uint8_t zero[6] = { PIN11, PIN7, PIN4, PIN2, PIN1, PIN10 };
     const uint8_t one[2] = { PIN7, PIN4 };
@@ -92,17 +97,18 @@ void multiplex(uint8_t digit) {
 }
 
 void temperature() {
-    int raw = analogRead(TEMPSENSOR); // TODO: double check this is the correct way to use temp sensor
 
-    double voltage = raw * (1.5 / 1023.0);
+    const int raw = analogRead(TEMPSENSOR); // TODO: double check this is the correct way to use temp sensor
+
+    const double voltage = raw * (1.5 / 1023.0);
 
     // convert voltage to celsius
-    double celsius = (voltage - 0.986) / 0.00355;
-    double fahrenheit = celsius * (9.0 / 5.0) + 32.0;
+    const double celsius = (voltage - 0.986) / 0.00355;
+    const double fahrenheit = celsius * (9.0 / 5.0) + 32.0;
 
-    display((int) fahrenheit % 10);
+    display(static_cast<int>(fahrenheit) % 10);
     multiplex(PIN9);
-    display((int) fahrenheit / 10);
+    display(static_cast<int>(fahrenheit) / 10);
     multiplex(PIN12);
 
 }
@@ -115,15 +121,16 @@ void loop() {
     digitalWrite(PIN8, HIGH);
     digitalWrite(PIN6, HIGH);
 
-    display(score % 10);
+    display(sc.get_team_1_score() % 10);
     multiplex(PIN9);
 
     static bool lastButton = HIGH;
 
-    bool currentButton = digitalRead(PIN1_3);
+    const bool currentButton = digitalRead(PIN1_3);
 
     if (lastButton == HIGH && currentButton == LOW) {
         score++;
+        sc.increment_team_1_score();
     }
     lastButton = currentButton;
 
@@ -132,7 +139,7 @@ void loop() {
     digitalWrite(PIN8, HIGH);
     digitalWrite(PIN6, HIGH);
 
-    display(score / 10);
+    display(sc.get_team_1_score() / 10);
     multiplex(PIN12);
 
 }
