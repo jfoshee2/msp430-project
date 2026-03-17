@@ -26,9 +26,9 @@ void setup() {
     // write your initialization code here
     Serial.begin(9600);
 
-    uint8_t pins[13] = { PIN1, PIN1_1, PIN1_2, PIN2, PIN4, PIN6, PIN7, PIN5, PIN11, PIN10, PIN8, PIN9, PIN12 };
+    uint8_t pins[13] = { PIN1, PIN2, PIN4, PIN6, PIN7, PIN5, PIN11, PIN10, PIN8, PIN9, PIN12 };
 
-    for (int i = 0; i < 13; i++) {
+    for (int i = 0; i < 11; i++) {
         pinMode(pins[i], OUTPUT);
     }
 
@@ -96,25 +96,35 @@ void multiplex(uint8_t digit) {
     digitalWrite(digit, LOW);
 }
 
-void temperature() {
-
-    const int raw = analogRead(TEMPSENSOR); // TODO: double check this is the correct way to use temp sensor
-
-    const double voltage = raw * (1.5 / 1023.0);
-
-    // convert voltage to celsius
-    const double celsius = (voltage - 0.986) / 0.00355;
-    const double fahrenheit = celsius * (9.0 / 5.0) + 32.0;
-
-    display(static_cast<int>(fahrenheit) % 10);
-    multiplex(PIN9);
-    display(static_cast<int>(fahrenheit) / 10);
-    multiplex(PIN12);
-
-}
+// void temperature() {
+//
+//     const int raw = analogRead(TEMPSENSOR); // TODO: double check this is the correct way to use temp sensor
+//
+//     const double voltage = raw * (1.5 / 1023.0);
+//
+//     // convert voltage to celsius
+//     const double celsius = (voltage - 0.986) / 0.00355;
+//     const double fahrenheit = celsius * (9.0 / 5.0) + 32.0;
+//
+//     display(static_cast<int>(fahrenheit) % 10);
+//     multiplex(PIN9);
+//     display(static_cast<int>(fahrenheit) / 10);
+//     multiplex(PIN12);
+//
+// }
 
 void loop() {
     // write your code here
+
+    if (Serial.available()) {
+        const int c = Serial.read();
+        if (c == 1) {
+            sc.increment_team_1_score();
+        } else if (c == 2) {
+            sc.increment_team_2_score();
+        }
+    }
+    // Serial.println("Hello there!!!1");
 
     digitalWrite(PIN12, HIGH);
     digitalWrite(PIN9, HIGH);
